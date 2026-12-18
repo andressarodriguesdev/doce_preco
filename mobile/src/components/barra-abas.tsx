@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   },
   vidro: {
     borderRadius: 34,
-    backgroundColor: 'rgba(255,250,246,0.82)',
+    backgroundColor: 'rgba(255,250,246,0.95)',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.75)',
     boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.9), 0 24px 48px -28px rgba(59,34,24,0.45)',

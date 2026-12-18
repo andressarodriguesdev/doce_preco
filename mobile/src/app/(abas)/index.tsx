@@ -43,7 +43,7 @@ export default function Inicio() {
 
       {painel ? (
         <>
-          <View style={{ marginTop: 26 }}>
+          <View style={{ marginTop: 8 }}>
             <Vidro escuro raio={28} style={styles.destaque}>
               <CartaoMargem media={painel.margemMedia} meta={painel.metaMargem} total={painel.totalReceitas} />
               <Link href={{ pathname: "/receita/[id]", params: { id: "novo" } }} asChild>
@@ -55,9 +55,6 @@ export default function Inicio() {
                 </Pressable>
               </Link>
             </Vidro>
-            <Bombom sabor="chocolate" tamanho={96} style={{ position: 'absolute', top: -44, right: 18 }} />
-            <Bombom sabor="morango" tamanho={58} style={{ position: 'absolute', top: -26, right: 100 }} />
-            <Bombom sabor="caramelo" tamanho={38} style={{ position: 'absolute', top: 34, right: 4 }} />
           </View>
 
           <View style={styles.atalhos}>
