@@ -63,8 +63,77 @@ const topoCopo = (x) => {
 };
 const baseCopo = (x) => COPO.base + COPO.curvaBase * Math.sqrt(limitar(1 - (x / COPO.larguraBase) ** 2));
 
+// ---------- granulado (brigadeiro) ----------
+const GRANULADO = [
+  [0, hex('#0c0503')],
+  [0.5, hex('#2a140b')],
+  [0.85, hex('#4d2a1a')],
+  [1, hex('#7a4a33')],
+];
+
+/** Gerador pseudoaleatório com semente: o desenho sai igual toda vez. */
+function sementeAleatoria(semente) {
+  return () => {
+    semente |= 0;
+    semente = (semente + 0x6d2b79f5) | 0;
+    let t = Math.imul(semente ^ (semente >>> 15), 1 | semente);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Bastõezinhos de chocolate espalhados na metade da frente da esfera, do fundo para a frente. */
+const BASTOES = (() => {
+  const aleatorio = sementeAleatoria(7);
+  const lista = [];
+  while (lista.length < 420) {
+    // Ponto uniforme na esfera; só os visíveis (z > 0).
+    const z = aleatorio() * 2 - 1;
+    const a = aleatorio() * Math.PI * 2;
+    const r = Math.sqrt(1 - z * z);
+    const n = [r * Math.cos(a), r * Math.sin(a), z];
+    if (n[2] < -0.05) continue;
+    // Direção tangente à esfera, em ângulo aleatório.
+    const ref = Math.abs(n[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+    let t1 = [n[1] * ref[2] - n[2] * ref[1], n[2] * ref[0] - n[0] * ref[2], n[0] * ref[1] - n[1] * ref[0]];
+    const m1 = Math.hypot(...t1);
+    t1 = t1.map((v) => v / m1);
+    const t2 = [n[1] * t1[2] - n[2] * t1[1], n[2] * t1[0] - n[0] * t1[2], n[0] * t1[1] - n[1] * t1[0]];
+    const g = aleatorio() * Math.PI;
+    const d = t1.map((v, i) => v * Math.cos(g) + t2[i] * Math.sin(g));
+    const c = n.map((v) => v * 1.015);
+    const meio = 0.06 + aleatorio() * 0.025;
+    const p0 = [c[0] - d[0] * meio, c[1] - d[1] * meio];
+    const p1 = [c[0] + d[0] * meio, c[1] + d[1] * meio];
+    lista.push({ n, p0, p1, raio: 0.026, tom: 0.85 + aleatorio() * 0.3 });
+  }
+  return lista.sort((a, b) => a.n[2] - b.n[2]);
+})();
+
+function distanciaSegmento(x, y, p0, p1) {
+  const vx = p1[0] - p0[0], vy = p1[1] - p0[1];
+  const t = limitar(((x - p0[0]) * vx + (y - p0[1]) * vy) / (vx * vx + vy * vy || 1));
+  return Math.hypot(x - (p0[0] + vx * t), y - (p0[1] + vy * t));
+}
+
+/** Cor do granulado no ponto, ou null. O bastão mais à frente ganha. */
+function granulado(x, y) {
+  for (let i = BASTOES.length - 1; i >= 0; i--) {
+    const b = BASTOES[i];
+    const dist = distanciaSegmento(x, y, b.p0, b.p1);
+    if (dist > b.raio) continue;
+    const s = dist / b.raio; // 0 no meio do bastão, 1 na borda
+    const difusa = limitar(b.n[0] * L[0] + b.n[1] * L[1] + b.n[2] * L[2]);
+    const volume = Math.sqrt(1 - s * s);
+    let cor = rampa(GRANULADO, limitar((0.25 + difusa * 0.75) * volume * b.tom));
+    cor = mistura(cor, hex('#f3d6c8'), Math.pow(volume, 12) * Math.pow(difusa, 3) * 0.45);
+    return [...cor, 255];
+  }
+  return null;
+}
+
 /** Cor (RGBA, 0–255) de um ponto da composição, ou null se vazio. */
-function amostrar(x, y, { mono }) {
+function amostrar(x, y, { mono, comGranulado }) {
   // Forminha (fica na frente da parte de baixo do bombom).
   const w = larguraCopo(y);
   if (y >= topoCopo(x) && y <= baseCopo(x) && Math.abs(x) <= w) {
@@ -79,6 +148,11 @@ function amostrar(x, y, { mono }) {
     if (dTopo < 0.05) t += 0.18 * (1 - dTopo / 0.05);
     t -= 0.18 * limitar((y - (baseCopo(x) - 0.25)) / 0.25);
     return [...rampa(ROSA, t), 255];
+  }
+
+  if (comGranulado && !mono && x * x + y * y <= 1.12) {
+    const g = granulado(x, y);
+    if (g) return g;
   }
 
   // Bombom (esfera).
@@ -117,7 +191,7 @@ function sombra(x, y) {
  * @param raio raio do bombom em pixels
  * @param opcoes fundo: pinta o fundo creme; mono: silhueta branca; soFundo: só o fundo
  */
-async function desenhar(arquivo, tamanho, raio, { fundo = false, mono = false, soFundo = false } = {}) {
+async function desenhar(arquivo, tamanho, raio, { fundo = false, mono = false, soFundo = false, comGranulado = false } = {}) {
   const img = new Jimp(tamanho, tamanho, 0x00000000);
   const dados = img.bitmap.data;
   // Centraliza a composição (do topo do bombom ao fundo da forminha) na vertical.
@@ -136,7 +210,7 @@ async function desenhar(arquivo, tamanho, raio, { fundo = false, mono = false, s
           const x = (fx - cx) / raio;
           const y = (fy - cy) / raio;
 
-          let cor = soFundo ? null : amostrar(x, y, { mono });
+          let cor = soFundo ? null : amostrar(x, y, { mono, comGranulado });
           if (!cor && fundo) {
             let base = mistura(CREME_ALTO, CREME_BAIXO, fy / tamanho);
             if (!soFundo) base = mistura(base, hex('#6b4030'), sombra(x, y));
@@ -173,4 +247,6 @@ async function desenhar(arquivo, tamanho, raio, { fundo = false, mono = false, s
   // Tela de abertura (o fundo creme vem do app.json).
   await desenhar('splash-icon.png', 512, 150);
   await desenhar('favicon.png', 96, 30, { fundo: true });
+  // Ilustração das telas de entrar e cadastrar: brigadeiro com granulado.
+  await desenhar('brigadeiro.png', 480, 165, { comGranulado: true });
 })();
