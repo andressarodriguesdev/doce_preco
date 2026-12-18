@@ -1,0 +1,16 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Segredos e configurações locais (a senha do banco fica no user-secrets, fora do projeto)
+.env
+.env.*
+appsettings.*.local.json
+.claude/settings.local.json
+
+# Sistema
+.DS_Store
+Thumbs.db

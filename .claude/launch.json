@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "api", "--launch-profile", "rede"],
+      "port": 5215
+    },
+    {
+      "name": "app-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "mobile", "exec", "--", "expo", "start", "mobile", "--web", "--port", "8081", "--clear"],
+      "port": 8081
+    }
+  ]
+}

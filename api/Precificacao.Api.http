@@ -1,0 +1,42 @@
+@host = http://localhost:5215
+
+### Painel da tela inicial
+GET {{host}}/api/painel
+
+### Insumos
+GET {{host}}/api/insumos
+
+### Novo insumo
+POST {{host}}/api/insumos
+Content-Type: application/json
+
+{
+  "nome": "Leite condensado",
+  "tipo": "Ingrediente",
+  "quantidadeEmbalagem": 395,
+  "unidade": "Grama",
+  "precoEmbalagem": 8.90
+}
+
+### Receitas (com preço sugerido)
+GET {{host}}/api/receitas
+
+### Detalhe de uma receita
+GET {{host}}/api/receitas/1
+
+### Simular outra margem
+GET {{host}}/api/receitas/1/precificacao?margem=0.5
+
+### Configuração do negócio
+GET {{host}}/api/configuracao
+
+###
+PUT {{host}}/api/configuracao
+Content-Type: application/json
+
+{
+  "valorHoraTrabalho": 15,
+  "custosFixosMensais": 640,
+  "horasTrabalhadasMes": 160,
+  "metaMargem": 0.5
+}
