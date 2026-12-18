@@ -17,12 +17,13 @@ if (Environment.GetEnvironmentVariable("PORT") is { Length: > 0 } porta)
 
 // Na nuvem a API fica atrás de um proxy que cuida do HTTPS. Os cabeçalhos X-Forwarded-* dizem o IP real
 // da confeiteira (usado no limite de tentativas) e que a conexão original era HTTPS.
-// O proxy não tem IP fixo, então todos são aceitos; ForwardLimit = 1 usa só o último IP da lista,
-// o que o próprio proxy anotou, e ignora o que o cliente tentar inventar antes dele.
-builder.Services.Configure<ForwardedHeadersOptions>(o =>
+// O proxy não tem IP fixo, então todos são aceitos. Proxy:Saltos diz quantos proxies há na frente da API:
+// com 1, vale só o último IP da lista, o que o próprio proxy anotou, e o que o cliente inventar antes é ignorado.
+// Proxy:CabecalhoIp (opcional) usa um cabeçalho próprio do provedor, como CF-Connecting-IP, quando ele é mais confiável.
+builder.Services.AddOptions<ForwardedHeadersOptions>().Configure<IConfiguration>((o, config) =>
 {
     o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-    o.ForwardLimit = 1;
+    o.ForwardLimit = config.GetValue("Proxy:Saltos", 1);
     o.KnownIPNetworks.Clear();
     o.KnownProxies.Clear();
 });
@@ -34,8 +35,8 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Ad
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<UsuarioAtual>();
 builder.Services.AddDbContext<PrecificacaoDb>(o =>
-    o.UseNpgsql(builder.Configuration.GetConnectionString("Default")
-        ?? throw new InvalidOperationException("Configure a conexão 'ConnectionStrings:Default' com o PostgreSQL.")));
+    o.UseNpgsql(Conexao.Normalizar(builder.Configuration.GetConnectionString("Default")
+        ?? throw new InvalidOperationException("Configure a conexão 'ConnectionStrings:Default' com o PostgreSQL."))));
 
 // ---------- Login ----------
 // A chave assina os tokens: quem a tiver consegue se passar por qualquer confeiteira. Nunca vai para o código.
@@ -90,6 +91,15 @@ using (var scope = app.Services.CreateScope())
 }
 
 app.UseForwardedHeaders();
+if (app.Configuration["Proxy:CabecalhoIp"] is { Length: > 0 } cabecalhoIp)
+{
+    app.Use((ctx, proximo) =>
+    {
+        if (System.Net.IPAddress.TryParse(ctx.Request.Headers[cabecalhoIp].ToString().Split(',')[0].Trim(), out var ip))
+            ctx.Connection.RemoteIpAddress = ip;
+        return proximo(ctx);
+    });
+}
 
 if (app.Environment.IsDevelopment())
 {
@@ -108,6 +118,16 @@ app.UseAuthorization();
 app.UseRateLimiter();
 // Para a nuvem saber se a API está de pé. Não exige login nem expõe nada.
 app.MapGet("/saude", () => Results.Ok(new { status = "ok" })).DisableRateLimiting();
+// Diagnóstico temporário (Diagnostico:Ip = true): mostra a quem chama o IP que a API enxerga para ela mesma,
+// para conferir na nuvem se o limite de tentativas está separando as pessoas. Desligado por padrão.
+if (app.Configuration.GetValue<bool>("Diagnostico:Ip"))
+    app.MapGet("/saude/ip", (HttpContext ctx) => Results.Ok(new
+    {
+        ipVisto = ctx.Connection.RemoteIpAddress?.ToString(),
+        xForwardedFor = ctx.Request.Headers["X-Forwarded-For"].ToString(),
+        cfConnectingIp = ctx.Request.Headers["CF-Connecting-IP"].ToString(),
+        trueClientIp = ctx.Request.Headers["True-Client-IP"].ToString(),
+    }));
 app.MapPrecificacao();
 
 app.Run();

@@ -176,17 +176,17 @@ npx tsc --noEmit
 npx expo lint
 ```
 
-## Publicando a API na nuvem (Railway)
+## Publicando a API na nuvem (Render + Neon)
 
-O `Dockerfile` da raiz empacota só a API; o `railway.json` diz ao Railway para usá-lo e para checar `/saude`.
+A API roda no **Render** e o banco no **Neon**, os dois com plano grátis. O `Dockerfile` da raiz empacota só a API, e o `render.yaml` descreve o serviço.
 
-1. No Railway, crie um projeto a partir deste repositório do GitHub e adicione um banco **PostgreSQL**.
-2. No serviço da API, em **Variables**, crie:
-   - `ConnectionStrings__Default` = `Host=${{Postgres.PGHOST}};Port=${{Postgres.PGPORT}};Database=${{Postgres.PGDATABASE}};Username=${{Postgres.PGUSER}};Password=${{Postgres.PGPASSWORD}}`
-   - `Jwt__Chave` = uma frase aleatória e longa (64 caracteres ou mais), diferente da usada no seu computador.
-3. Em **Settings → Networking**, gere um domínio público. Esse endereço `https://...` é o que o APK vai usar.
+1. No **Neon**, crie um projeto na região **AWS US East 1 (N. Virginia)**, perto do Render, e copie a *connection string* (`postgresql://...`). A API aceita esse formato direto.
+2. No **Render**, escolha **New → Blueprint**, aponte para este repositório e cole a connection string em `ConnectionStrings__Default`. A chave do login (`Jwt__Chave`) é gerada sozinha pelo Render.
+3. O endereço `https://doce-preco-api.onrender.com` (ou parecido) é o que o APK vai usar.
 
-A API roda em modo Production: sem a documentação OpenAPI, só com HTTPS, e sem dados de exemplo.
+A API roda em modo Production: sem a documentação OpenAPI, só com HTTPS e sem dados de exemplo. No plano grátis do Render ela dorme depois de 15 minutos sem uso, e o primeiro acesso depois disso demora cerca de um minuto.
+
+Variáveis opcionais: `Proxy__Saltos` e `Proxy__CabecalhoIp` ajustam de onde vem o IP de quem acessa (usado no limite de tentativas); `Diagnostico__Ip=true` liga `/saude/ip` para conferir isso.
 
 ## Gerando o APK para Android
 

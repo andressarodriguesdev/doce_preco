@@ -1,0 +1,21 @@
+# Blueprint do Render: cria a API a partir do Dockerfile da raiz.
+# O banco fica no Neon; a conexão e a chave do login são pedidas na criação (sync: false) e nunca ficam no repositório.
+services:
+  - type: web
+    name: doce-preco-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: virginia
+    healthCheckPath: /saude
+    autoDeploy: true
+    buildFilter:
+      paths:
+        - api/**
+        - Dockerfile
+        - render.yaml
+    envVars:
+      - key: ConnectionStrings__Default
+        sync: false
+      - key: Jwt__Chave
+        generateValue: true
