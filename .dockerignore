@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/*.user
+.git/
+.vs/
+.claude/
+mobile/
+tests/
+docs/
+**/appsettings.*.local.json
+**/appsettings.Development.json

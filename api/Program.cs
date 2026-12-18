@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Precificacao.Api.Data;
@@ -9,6 +10,23 @@ using Precificacao.Api.Endpoints;
 using Precificacao.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Na nuvem (Railway e parecidos) a porta vem na variável PORT.
+if (Environment.GetEnvironmentVariable("PORT") is { Length: > 0 } porta)
+    builder.WebHost.UseUrls($"http://0.0.0.0:{porta}");
+
+// Na nuvem a API fica atrás de um proxy que cuida do HTTPS. Os cabeçalhos X-Forwarded-* dizem o IP real
+// da confeiteira (usado no limite de tentativas) e que a conexão original era HTTPS.
+// O proxy não tem IP fixo, então todos são aceitos; ForwardLimit = 1 usa só o último IP da lista,
+// o que o próprio proxy anotou, e ignora o que o cliente tentar inventar antes dele.
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    o.ForwardLimit = 1;
+    o.KnownIPNetworks.Clear();
+    o.KnownProxies.Clear();
+});
+builder.Services.AddHttpsRedirection(o => o.HttpsPort = 443);
 
 builder.Services.AddOpenApi();
 builder.Services.AddProblemDetails();
@@ -71,6 +89,8 @@ using (var scope = app.Services.CreateScope())
         await DadosExemplo.PopularAsync(db);
 }
 
+app.UseForwardedHeaders();
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -78,13 +98,16 @@ if (app.Environment.IsDevelopment())
 }
 else
 {
-    app.UseHttpsRedirection();
+    // A checagem de saúde da nuvem chama a API direto, por HTTP, sem passar pelo proxy.
+    app.UseWhen(ctx => !ctx.Request.Path.StartsWithSegments("/saude"), a => a.UseHttpsRedirection());
 }
 
 app.UseExceptionHandler();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
+// Para a nuvem saber se a API está de pé. Não exige login nem expõe nada.
+app.MapGet("/saude", () => Results.Ok(new { status = "ok" })).DisableRateLimiting();
 app.MapPrecificacao();
 
 app.Run();

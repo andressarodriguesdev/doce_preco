@@ -176,6 +176,18 @@ npx tsc --noEmit
 npx expo lint
 ```
 
+## Publicando a API na nuvem (Railway)
+
+O `Dockerfile` da raiz empacota só a API; o `railway.json` diz ao Railway para usá-lo e para checar `/saude`.
+
+1. No Railway, crie um projeto a partir deste repositório do GitHub e adicione um banco **PostgreSQL**.
+2. No serviço da API, em **Variables**, crie:
+   - `ConnectionStrings__Default` = `Host=${{Postgres.PGHOST}};Port=${{Postgres.PGPORT}};Database=${{Postgres.PGDATABASE}};Username=${{Postgres.PGUSER}};Password=${{Postgres.PGPASSWORD}}`
+   - `Jwt__Chave` = uma frase aleatória e longa (64 caracteres ou mais), diferente da usada no seu computador.
+3. Em **Settings → Networking**, gere um domínio público. Esse endereço `https://...` é o que o APK vai usar.
+
+A API roda em modo Production: sem a documentação OpenAPI, só com HTTPS, e sem dados de exemplo.
+
 ## Gerando o APK para Android
 
 O build é feito na nuvem pelo [EAS Build](https://docs.expo.dev/build/introduction/), sem Android Studio:
