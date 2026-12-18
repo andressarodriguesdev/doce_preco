@@ -35,8 +35,12 @@ builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Ad
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<UsuarioAtual>();
 builder.Services.AddDbContext<PrecificacaoDb>(o =>
-    o.UseNpgsql(Conexao.Normalizar(builder.Configuration.GetConnectionString("Default")
-        ?? throw new InvalidOperationException("Configure a conexão 'ConnectionStrings:Default' com o PostgreSQL."))));
+    o.UseNpgsql(new Npgsql.NpgsqlConnectionStringBuilder(Conexao.Normalizar(builder.Configuration.GetConnectionString("Default")
+        ?? throw new InvalidOperationException("Configure a conexão 'ConnectionStrings:Default' com o PostgreSQL.")))
+    {
+        // Sem Kerberos: evita que o driver procure a biblioteca do sistema (que a imagem Docker não tem) a cada conexão.
+        GssEncryptionMode = Npgsql.GssEncryptionMode.Disable,
+    }.ConnectionString));
 
 // ---------- Login ----------
 // A chave assina os tokens: quem a tiver consegue se passar por qualquer confeiteira. Nunca vai para o código.

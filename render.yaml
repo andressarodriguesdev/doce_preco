@@ -19,3 +19,7 @@ services:
         sync: false
       - key: Jwt__Chave
         generateValue: true
+      # O Render fica atrás da Cloudflare, que põe o IP real de quem acessa neste cabeçalho
+      # (e recusa pedidos que tentam forjá-lo). Usado no limite de tentativas de login.
+      - key: Proxy__CabecalhoIp
+        value: CF-Connecting-IP
