@@ -30,8 +30,25 @@ public class ApiFactory : WebApplicationFactory<Program>
             {
                 ["ConnectionStrings:Default"] = conexao.ConnectionString,
                 ["Seed:DadosExemplo"] = "false",
+                ["Jwt:Chave"] = "chave-de-teste-com-mais-de-32-caracteres-0123456789",
+                ["Limites:TentativasContaPorMinuto"] = "1000",
             });
         });
+    }
+
+    public const string SenhaTeste = "senha-segura-123";
+
+    /// <summary>Cliente já conectado com uma conta nova (cada teste com a sua, dados separados).</summary>
+    public HttpClient CriarClienteLogado(string? email = null) => Conectar(CreateClient(), email);
+
+    public static HttpClient Conectar(HttpClient http, string? email = null)
+    {
+        email ??= $"teste_{Guid.NewGuid():N}@exemplo.com";
+        var resp = http.PostAsJsonAsync("/api/conta/cadastrar", new Cadastro("Confeiteira Teste", email, SenhaTeste)).GetAwaiter().GetResult();
+        resp.EnsureSuccessStatusCode();
+        var sessao = resp.Content.ReadFromJsonAsync<SessaoDto>().GetAwaiter().GetResult()!;
+        http.DefaultRequestHeaders.Authorization = new("Bearer", sessao.Token);
+        return http;
     }
 
     public override async ValueTask DisposeAsync()
@@ -48,7 +65,7 @@ public class ApiTests : IClassFixture<ApiFactory>
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
     private readonly HttpClient _http;
 
-    public ApiTests(ApiFactory factory) => _http = factory.CreateClient();
+    public ApiTests(ApiFactory factory) => _http = factory.CriarClienteLogado();
 
     private async Task<InsumoDto> CriarInsumo(string nome, TipoInsumo tipo, decimal qtd, UnidadeMedida unidade, decimal preco)
     {

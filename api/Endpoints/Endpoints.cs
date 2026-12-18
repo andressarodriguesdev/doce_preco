@@ -10,7 +10,10 @@ public static class Endpoints
 {
     public static void MapPrecificacao(this IEndpointRouteBuilder app)
     {
-        var api = app.MapGroup("/api");
+        app.MapGroup("/api/conta").WithTags("Conta").RequireAuthorization().MapConta();
+
+        // Todo o resto exige login: cada confeiteira só lê e altera os próprios dados.
+        var api = app.MapGroup("/api").RequireAuthorization();
         MapInsumos(api.MapGroup("/insumos").WithTags("Insumos"));
         MapReceitas(api.MapGroup("/receitas").WithTags("Receitas"));
         MapConfiguracao(api.MapGroup("/configuracao").WithTags("Configuração"));

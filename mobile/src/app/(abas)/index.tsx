@@ -12,6 +12,7 @@ import { cores, fontes } from '@/constants/theme';
 import { useDados } from '@/hooks/use-dados';
 import { api } from '@/lib/api';
 import { brl, hojePorExtenso, mesPorExtenso, pct } from '@/lib/format';
+import { useSessao } from '@/lib/sessao';
 import type { ReceitaResumo, ResumoVendas } from '@/lib/types';
 
 const ATALHOS: { rotulo: string; icone: NomeIcone; destino: '/receitas' | '/insumos' | '/perfil' | '/vendas' }[] = [
@@ -23,6 +24,8 @@ const ATALHOS: { rotulo: string; icone: NomeIcone; destino: '/receitas' | '/insu
 
 export default function Inicio() {
   const { dados: painel, erro, carregando, recarregar } = useDados(api.painel);
+  const { usuario } = useSessao();
+  const primeiroNome = usuario?.nome.split(' ')[0] || 'confeiteira';
 
   return (
     <Tela fundo="inicio" comBarra atualizando={carregando && !!painel} aoAtualizar={recarregar}>
@@ -30,7 +33,7 @@ export default function Inicio() {
         <View style={{ gap: 6, flex: 1 }}>
           <Texto variante="rotulo">{hojePorExtenso()}</Texto>
           <Texto variante="titulo">
-            Olá, <Text style={{ fontFamily: fontes.tituloItalico, color: cores.morangoTexto }}>confeiteira</Text>
+            Olá, <Text style={{ fontFamily: fontes.tituloItalico, color: cores.morangoTexto }}>{primeiroNome}</Text>
           </Texto>
         </View>
         {painel && painel.insumosComAumento > 0 ? (

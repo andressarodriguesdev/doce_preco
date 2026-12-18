@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Precificacao.Api.Domain;
 
 namespace Precificacao.Api.Data;
@@ -7,9 +8,10 @@ public static class DadosExemplo
 {
     public static async Task PopularAsync(PrecificacaoDb db)
     {
-        if (db.Insumos.Any()) return;
+        // Sem dona: a primeira conta criada fica com estes dados (veja Conta.CadastrarAsync).
+        if (db.Insumos.IgnoreQueryFilters().Any()) return;
 
-        db.Configuracoes.Add(new Configuracao { Id = 1, ValorHoraTrabalho = 15, CustosFixosMensais = 640, HorasTrabalhadasMes = 160, MetaMargem = 0.50m });
+        db.Configuracoes.Add(new Configuracao { ValorHoraTrabalho = 15, CustosFixosMensais = 640, HorasTrabalhadasMes = 160, MetaMargem = 0.50m });
 
         Insumo I(string nome, TipoInsumo tipo, decimal qtd, UnidadeMedida un, decimal preco, decimal? anterior = null) =>
             new() { Nome = nome, Tipo = tipo, QuantidadeEmbalagem = qtd, Unidade = un, PrecoEmbalagem = preco, PrecoAnterior = anterior };

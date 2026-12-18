@@ -149,3 +149,8 @@ export type ResumoVendas = {
 };
 
 export type VendasDoMes = { resumo: ResumoVendas; vendas: Venda[] };
+
+export type Usuario = { id: number; nome: string; email: string };
+
+/** O que a API devolve no cadastro e no login. */
+export type Sessao = { token: string; expiraEm: string; usuario: Usuario };

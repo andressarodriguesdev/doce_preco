@@ -112,3 +112,17 @@ public record ResumoVendasDto(
 }
 
 public record VendasDoMesDto(ResumoVendasDto Resumo, List<VendaDto> Vendas);
+
+// ---------- Conta ----------
+
+public record Cadastro(string? Nome, string? Email, string? Senha);
+
+public record Entrada(string? Email, string? Senha);
+
+public record UsuarioDto(int Id, string Nome, string Email)
+{
+    public static UsuarioDto De(Usuario u) => new(u.Id, u.Nome, u.Email);
+}
+
+/// <summary>Resposta do cadastro e do login: o app guarda o token e manda em toda requisição.</summary>
+public record SessaoDto(string Token, DateTime ExpiraEm, UsuarioDto Usuario);

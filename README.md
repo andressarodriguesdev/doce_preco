@@ -40,6 +40,7 @@ Muita confeiteira define o preço "de olho": soma o chocolate e o leite condensa
   - **Completa**: ingredientes + embalagens + sua hora de trabalho + contas fixas (luz, gás, água…).
   - **Só insumos**: apenas o que vai no doce, para quem ainda não quer cobrar a própria hora.
 - **Meta de lucro** — defina uma meta no perfil e todas as receitas seguem ela. Se quiser, uma receita pode ter margem própria.
+- **Conta própria** — cada confeiteira entra com e-mail e senha e vê só as próprias receitas, insumos e vendas.
 - **Vendas** — registre o que vendeu (uma parte ou a receita inteira), com o preço sugerido já preenchido. O resumo do mês mostra quanto entrou, quanto foi lucro, o que mais deu lucro e quanto você deixou de ganhar vendendo abaixo do sugerido.
 
 <p align="center">
@@ -66,6 +67,14 @@ A margem é **sobre o preço de venda**: com 40%, de cada R$ 100 cobrados, R$ 40
 
 Cada venda guarda o custo e o preço sugerido **do dia em que foi registrada**. Se o chocolate subir depois, o lucro das vendas antigas não muda.
 
+## Segurança
+
+- Senhas guardadas só como hash (PBKDF2, pelo `PasswordHasher` do ASP.NET Core).
+- Login com token JWT de 30 dias, guardado no celular pelo SecureStore (Keystore no Android, Keychain no iPhone).
+- Cada registro tem dona; filtros globais do Entity Framework impedem ver ou alterar dados de outra conta, inclusive pelo id.
+- Limite de 10 tentativas de cadastro/login por minuto por IP e de 300 requisições por minuto por conta.
+- Testes automatizados cobrem o isolamento entre contas e o limite de tentativas.
+
 ## Design
 
 Visual de confeitaria em tons de chocolate, creme e morango, com bombons em 3D desenhados só com gradientes e cartões de vidro fosco. Títulos em **Fraunces** e textos em **Plus Jakarta Sans**.
@@ -90,8 +99,13 @@ docs/       Imagens deste README
 
 ### Rotas da API
 
+Todas, menos cadastrar e entrar, exigem o cabeçalho `Authorization: Bearer <token>`.
+
 | Método | Rota | O que faz |
 |---|---|---|
+| POST | `/api/conta/cadastrar` | Cria a conta e devolve o token |
+| POST | `/api/conta/entrar` | Entra com e-mail e senha e devolve o token |
+| GET | `/api/conta/eu` | Confeiteira conectada |
 | GET/POST | `/api/insumos` | Lista e cadastra insumos |
 | GET/PUT/DELETE | `/api/insumos/{id}` | Consulta, altera e exclui um insumo |
 | GET/POST | `/api/receitas` | Lista e cadastra receitas |
@@ -111,15 +125,18 @@ docs/       Imagens deste README
 - [Node.js](https://nodejs.org/) 20 ou mais novo
 - No celular, o app **Expo Go** (Play Store / App Store) — opcional
 
-### 1. Banco de dados
+### 1. Segredos: banco e login
 
-A senha do banco **não fica no código**. Guarde a conexão no user-secrets do .NET (uma vez por computador):
+A senha do banco e a chave que assina os logins **não ficam no código**. Guarde as duas no user-secrets do .NET (uma vez por computador):
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Database=precificacao;Username=postgres;Password=SUA_SENHA" --project api
+dotnet user-secrets set "Jwt:Chave" "uma-frase-aleatoria-com-pelo-menos-32-caracteres" --project api
 ```
 
-O banco e as tabelas são criados na primeira execução, já com receitas de exemplo.
+Na nuvem, use as variáveis de ambiente `ConnectionStrings__Default` e `Jwt__Chave`.
+
+O banco e as tabelas são criados na primeira execução, já com receitas de exemplo. A **primeira conta criada** fica com esses dados (e com qualquer dado de antes do login existir).
 
 ### 2. API
 
@@ -181,7 +198,6 @@ node scripts/gerar-icones.js
 ## Próximos passos
 
 - [ ] Hospedar a API e o banco na nuvem, com HTTPS
-- [ ] Login, para cada confeiteira ver só os próprios dados
 - [ ] Migrations do Entity Framework para versionar o banco
 - [ ] Publicação na Play Store
 

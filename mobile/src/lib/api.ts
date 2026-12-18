@@ -12,6 +12,7 @@ import type {
   RegistrarVenda,
   SalvarReceita,
   Venda,
+  Sessao,
   VendasDoMes,
 } from './types';
 
@@ -45,17 +46,38 @@ export class ErroApi extends Error {
   }
 }
 
+// ---------- Sessão ----------
+// O token da confeiteira conectada vai em toda requisição. Quem guarda e restaura é src/lib/sessao.tsx.
+let token: string | null = null;
+let aoExpirar: (() => void) | null = null;
+
+export function definirToken(novo: string | null) {
+  token = novo;
+}
+
+/** Chamado quando a API recusa o token (expirou ou foi invalidado): o app volta para a tela de entrar. */
+export function quandoSessaoExpirar(acao: (() => void) | null) {
+  aoExpirar = acao;
+}
+
 async function requisicao<T>(caminho: string, init?: RequestInit): Promise<T> {
   let resposta: Response;
   try {
     resposta = await fetch(`${API_URL}${caminho}`, {
       ...init,
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...init?.headers },
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...init?.headers,
+      },
     });
   } catch {
     throw new ErroApi('Não foi possível conectar ao servidor. Verifique se a API está rodando.', 0);
   }
 
+  if (resposta.status === 401 && token) aoExpirar?.();
+  if (resposta.status === 429) throw new ErroApi('Muitas tentativas seguidas. Espere um minuto e tente de novo.', 429);
   if (resposta.status === 204) return undefined as T;
   const corpo = await resposta.json().catch(() => null);
   if (!resposta.ok) {
@@ -69,6 +91,11 @@ async function requisicao<T>(caminho: string, init?: RequestInit): Promise<T> {
 const json = (body: unknown) => JSON.stringify(body);
 
 export const api = {
+  cadastrar: (dados: { nome: string; email: string; senha: string }) =>
+    requisicao<Sessao>('/api/conta/cadastrar', { method: 'POST', body: json(dados) }),
+  entrar: (dados: { email: string; senha: string }) =>
+    requisicao<Sessao>('/api/conta/entrar', { method: 'POST', body: json(dados) }),
+
   painel: () => requisicao<Painel>('/api/painel'),
 
   insumos: () => requisicao<Insumo[]>('/api/insumos'),

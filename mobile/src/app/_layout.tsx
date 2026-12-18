@@ -17,6 +17,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { cores } from '@/constants/theme';
+import { ProvedorSessao, useSessao } from '@/lib/sessao';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -31,6 +32,18 @@ export default function RootLayout() {
   // Se uma fonte falhar, o app abre mesmo assim, com a fonte do sistema.
   const pronto = (frauncesOk || !!erroFraunces) && (jakartaOk || !!erroJakarta);
 
+  return (
+    <ProvedorSessao>
+      <Navegacao fontesProntas={pronto} />
+    </ProvedorSessao>
+  );
+}
+
+/** Sem conta conectada, só as telas de entrar e cadastrar existem; o resto do app fica bloqueado. */
+function Navegacao({ fontesProntas }: { fontesProntas: boolean }) {
+  const { usuario, carregando } = useSessao();
+  const pronto = fontesProntas && !carregando;
+
   useEffect(() => {
     if (pronto) SplashScreen.hideAsync();
   }, [pronto]);
@@ -41,12 +54,18 @@ export default function RootLayout() {
     <>
       <StatusBar style="dark" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: cores.fundo } }}>
-        <Stack.Screen name="(abas)" />
-        <Stack.Screen name="precificar" />
-        <Stack.Screen name="insumo/[id]" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="receita/[id]" />
-        <Stack.Screen name="vendas" />
-        <Stack.Screen name="venda/nova" />
+        <Stack.Protected guard={!!usuario}>
+          <Stack.Screen name="(abas)" />
+          <Stack.Screen name="precificar" />
+          <Stack.Screen name="insumo/[id]" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="receita/[id]" />
+          <Stack.Screen name="vendas" />
+          <Stack.Screen name="venda/nova" />
+        </Stack.Protected>
+        <Stack.Protected guard={!usuario}>
+          <Stack.Screen name="entrar" />
+          <Stack.Screen name="cadastro" />
+        </Stack.Protected>
       </Stack>
     </>
   );

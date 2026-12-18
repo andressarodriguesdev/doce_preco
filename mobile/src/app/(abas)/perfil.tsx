@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Bombom } from '@/components/bombom';
 import { Carregando, Erro } from '@/components/estado';
@@ -7,11 +7,12 @@ import { Botao, Campo, Opcoes } from '@/components/formulario';
 import { Tela } from '@/components/tela';
 import { Texto } from '@/components/texto';
 import { Vidro } from '@/components/vidro';
-import { cores } from '@/constants/theme';
+import { cores, fontes } from '@/constants/theme';
 import { useDados } from '@/hooks/use-dados';
 import { api, ErroApi } from '@/lib/api';
 import { brl, lerNumero, paraCampo } from '@/lib/format';
 import { NOME_MODO } from '@/lib/precificacao';
+import { useSessao } from '@/lib/sessao';
 import type { Configuracao, ModoPrecificacao } from '@/lib/types';
 
 const MODOS = ['Completa', 'Parcial'] as const satisfies readonly ModoPrecificacao[];
@@ -32,7 +33,34 @@ export default function Perfil() {
       {erro && !dados ? <Erro mensagem={erro} aoTentar={recarregar} /> : null}
       {!dados && !erro ? <Carregando /> : null}
       {dados ? <FormConfiguracao inicial={dados} /> : null}
+
+      <CartaoConta />
     </Tela>
+  );
+}
+
+/** Quem está conectada, e o botão de sair. */
+function CartaoConta() {
+  const { usuario, sair } = useSessao();
+  if (!usuario) return null;
+  return (
+    <View style={{ gap: 12, marginTop: 8 }}>
+      <Texto variante="subtitulo">Sua conta</Texto>
+      <Vidro style={{ padding: 18, gap: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <View style={styles.avatar}>
+            <Texto style={{ fontFamily: fontes.tituloForte, fontSize: 20, color: cores.creme }}>
+              {usuario.nome.trim().charAt(0).toUpperCase()}
+            </Texto>
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Texto variante="forte">{usuario.nome}</Texto>
+            <Texto variante="pequeno">{usuario.email}</Texto>
+          </View>
+        </View>
+        <Botao titulo="Sair da conta" tipo="vidro" aoPressionar={sair} />
+      </Vidro>
+    </View>
   );
 }
 
@@ -163,3 +191,14 @@ function FormConfiguracao({ inicial }: { inicial: Configuracao }) {
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: cores.chocolate,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

@@ -30,6 +30,10 @@ const FUNDOS: Record<string, FundoBombom[]> = {
     { sabor: 'leite', tamanho: 210, top: -50, right: -90 },
     { sabor: 'chocolate', tamanho: 230, top: 480, left: -120 },
   ],
+  conta: [
+    { sabor: 'morango', tamanho: 240, top: -80, right: -100 },
+    { sabor: 'caramelo', tamanho: 170, top: 520, left: -80 },
+  ],
   perfil: [
     { sabor: 'chocolate', tamanho: 220, top: -40, right: -100 },
     { sabor: 'caramelo', tamanho: 180, top: 460, left: -90 },

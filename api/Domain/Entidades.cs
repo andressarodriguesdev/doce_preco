@@ -1,13 +1,32 @@
 namespace Precificacao.Api.Domain;
 
+/// <summary>Conta de uma confeiteira. Cada uma vê só os próprios insumos, receitas, vendas e configuração.</summary>
+public class Usuario
+{
+    public int Id { get; set; }
+    public string Nome { get; set; } = "";
+
+    /// <summary>Sempre em minúsculas, sem espaços nas pontas.</summary>
+    public string Email { get; set; } = "";
+    public string SenhaHash { get; set; } = "";
+    public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
+}
+
+/// <summary>Registro que pertence a uma confeiteira. O banco preenche e filtra a dona automaticamente.</summary>
+public interface IDaConfeiteira
+{
+    int? UsuarioId { get; set; }
+}
+
 public enum TipoInsumo { Ingrediente, Embalagem }
 
 public enum UnidadeMedida { Grama, Mililitro, Unidade }
 
 /// <summary>Ingrediente ou embalagem comprado pela confeiteira.</summary>
-public class Insumo
+public class Insumo : IDaConfeiteira
 {
     public int Id { get; set; }
+    public int? UsuarioId { get; set; }
     public string Nome { get; set; } = "";
     public TipoInsumo Tipo { get; set; }
 
@@ -35,9 +54,10 @@ public class Insumo
     }
 }
 
-public class Receita
+public class Receita : IDaConfeiteira
 {
     public int Id { get; set; }
+    public int? UsuarioId { get; set; }
     public string Nome { get; set; } = "";
     public string Categoria { get; set; } = "";
 
@@ -76,10 +96,11 @@ public class ItemReceita
 /// </summary>
 public enum ModoPrecificacao { Completa, Parcial }
 
-/// <summary>Dados do negócio usados em todas as precificações (registro único).</summary>
-public class Configuracao
+/// <summary>Dados do negócio usados em todas as precificações (um registro por confeiteira).</summary>
+public class Configuracao : IDaConfeiteira
 {
-    public int Id { get; set; } = 1;
+    public int Id { get; set; }
+    public int? UsuarioId { get; set; }
     public decimal ValorHoraTrabalho { get; set; }
     public decimal CustosFixosMensais { get; set; }
     public decimal HorasTrabalhadasMes { get; set; }
@@ -93,9 +114,10 @@ public class Configuracao
 /// Uma venda já feita. Guarda o preço e o custo do dia: se um insumo subir depois,
 /// o lucro das vendas antigas não muda. Se a receita for apagada, a venda continua no histórico.
 /// </summary>
-public class Venda
+public class Venda : IDaConfeiteira
 {
     public int Id { get; set; }
+    public int? UsuarioId { get; set; }
     public int? ReceitaId { get; set; }
     public string NomeReceita { get; set; } = "";
     public string UnidadeRendimento { get; set; } = "unidades";

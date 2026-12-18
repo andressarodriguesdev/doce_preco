@@ -61,7 +61,7 @@ public class RegistroVendaTests
 public class VendasApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
-    private readonly HttpClient _http = factory.CreateClient();
+    private readonly HttpClient _http = factory.CriarClienteLogado();
 
     private async Task<ReceitaDto> CriarBolo(string nome)
     {
