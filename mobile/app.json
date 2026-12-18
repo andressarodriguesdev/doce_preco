@@ -34,14 +34,6 @@
           "imageWidth": 180
         }
       ],
-      [
-        "expo-build-properties",
-        {
-          "android": {
-            "usesCleartextTraffic": true
-          }
-        }
-      ],
       "expo-secure-store"
     ],
     "experiments": {

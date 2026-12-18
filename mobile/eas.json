@@ -10,7 +10,18 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://192.168.1.12:5215"
+        "EXPO_PUBLIC_API_URL": "http://192.168.1.12:5215",
+        "PERMITIR_HTTP": "1"
+      }
+    },
+    "producao": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://doce-preco-api.onrender.com"
       }
     }
   }
